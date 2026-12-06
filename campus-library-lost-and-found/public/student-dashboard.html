@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Dashboard | Campus Library Lost &amp; Found</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="nav-inner">
+      <a href="/index.html" class="brand">
+        <span class="brand-badge">LF</span>
+        <span>Sankofa Crest University Library Lost &amp; Found</span>
+      </a>
+      <nav class="nav-links" id="navLinks"></nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <h1 id="welcomeHeading">Student Dashboard</h1>
+        <p id="studentMeta">Manage your lost-item complaints and recovery requests in the University Library.</p>
+      </div>
+      <div style="display:flex;gap:0.75rem;flex-wrap:wrap;">
+        <a href="/report-lost.html" class="btn btn-primary">Report Lost Item</a>
+        <a href="/found-items.html" class="btn btn-secondary">View Found Items</a>
+      </div>
+    </div>
+
+    <section class="grid-4" style="margin-bottom:2rem;">
+      <div class="stat-card">
+        <div class="stat-value" id="statTotalLost">0</div>
+        <div class="stat-label">My Lost Complaints</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="statPending">0</div>
+        <div class="stat-label">Pending Review</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="statRecovery">0</div>
+        <div class="stat-label">My Recovery Requests</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="statFoundCount">0</div>
+        <div class="stat-label">Approved Found Items</div>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <div class="page-header" style="margin-bottom:0.85rem;">
+          <h2 class="section-title" style="margin:0;">Recent Lost-Item Complaints</h2>
+          <a href="/my-reports.html" class="btn btn-secondary btn-sm">View All</a>
+        </div>
+        <div id="recentLostList"></div>
+      </div>
+
+      <div class="card">
+        <div class="page-header" style="margin-bottom:0.85rem;">
+          <h2 class="section-title" style="margin:0;">My Recovery Requests</h2>
+          <a href="/my-reports.html" class="btn btn-secondary btn-sm">Track Status</a>
+        </div>
+        <div id="recentRecoveryList"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    Sankofa Crest University Library Lost &amp; Found System &middot; Group 57 Academic Project
+  </footer>
+
+  <script src="/js/app.js"></script>
+  <script>
+    (async () => {
+      const user = await initNavbar('student-dashboard');
+      if (!user) {
+        window.location.href = '/login.html';
+        return;
+      }
+      if (user.role === 'ADMINISTRATOR') {
+        window.location.href = '/admin-dashboard.html';
+        return;
+      }
+
+      document.getElementById('welcomeHeading').textContent = `Welcome, ${user.full_name}`;
+      document.getElementById('studentMeta').textContent = `Student ID: ${user.student_id} | Email: ${user.email}`;
+
+      const [lostData, recData, foundData] = await Promise.all([
+        apiRequest('/api/lost/my'),
+        apiRequest('/api/recovery/my'),
+        apiRequest('/api/found')
+      ]);
+
+      const lostItems = lostData.items || [];
+      const recItems = recData.requests || [];
+      const foundItems = foundData.items || [];
+
+      document.getElementById('statTotalLost').textContent = lostItems.length;
+      document.getElementById('statPending').textContent = lostItems.filter(i => i.status === 'Pending').length;
+      document.getElementById('statRecovery').textContent = recItems.length;
+      document.getElementById('statFoundCount').textContent = foundItems.length;
+
+      const lostEl = document.getElementById('recentLostList');
+      lostEl.innerHTML = lostItems.length
+        ? lostItems.slice(0, 4).map(item => `
+          <div style="padding:0.75rem 0;border-bottom:1px solid var(--border);">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+              <strong>${escapeHtml(item.item_name)}</strong>
+              ${statusBadge(item.status)}
+            </div>
+            <p class="meta-line">${escapeHtml(item.library_location)} &middot; Lost ${escapeHtml(item.date_lost)}</p>
+          </div>
+        `).join('')
+        : '<p class="meta-line">No lost-item complaints submitted yet.</p>';
+
+      const recEl = document.getElementById('recentRecoveryList');
+      recEl.innerHTML = recItems.length
+        ? recItems.slice(0, 4).map(r => `
+          <div style="padding:0.75rem 0;border-bottom:1px solid var(--border);">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+              <strong>${escapeHtml(r.found_item_name)}</strong>
+              ${statusBadge(r.status)}
+            </div>
+            <p class="meta-line">${escapeHtml(r.found_item_location)}</p>
+          </div>
+        `).join('')
+        : '<p class="meta-line">No recovery requests submitted yet.</p>';
+    })();
+  </script>
+</body>
+</html>
