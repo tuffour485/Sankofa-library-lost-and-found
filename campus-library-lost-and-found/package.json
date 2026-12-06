@@ -1,0 +1,19 @@
+{
+  "name": "campus-library-lost-and-found",
+  "version": "1.0.0",
+  "description": "Modern Campus Library Lost & Found System (Group 57 University Project)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tests/app.test.js",
+    "init-db": "node database/db.js"
+  },
+  "keywords": [
+    "university-library",
+    "lost-and-found",
+    "nodejs",
+    "group-57"
+  ],
+  "author": "Group 57 - Amoakohene Prince Tuffour & Team",
+  "license": "MIT"
+}

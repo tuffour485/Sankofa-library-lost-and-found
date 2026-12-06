@@ -1,0 +1,66 @@
+{
+  "counters": {
+    "Users": 1,
+    "Lost_Items": 0,
+    "Found_Items": 3,
+    "Recovery_Requests": 0
+  },
+  "Users": [
+    {
+      "id": 1,
+      "full_name": "Sankofa Crest University Library Administrator",
+      "student_id": "LIB-STAFF-001",
+      "email": "admin@library.edu",
+      "phone": "+233 20 100 0001",
+      "password_hash": "f0c56c98c283df121fde414ae12ca875:458cb20003fbc3b6ccc73c942a9bdd1d909089713b6d9a770156c6c6405453965271b12a7bba000ccd1985492abc79062edc03434f6fdace2521a943f7333449",
+      "role": "ADMINISTRATOR",
+      "created_at": "2026-12-05T17:35:50.506Z"
+    }
+  ],
+  "Lost_Items": [],
+  "Found_Items": [
+    {
+      "id": 1,
+      "reported_by": 1,
+      "item_name": "Sankofa Crest University Student ID Card",
+      "category": "Student ID Card",
+      "description": "Student ID card found near the main library security scanner.",
+      "date_found": "2026-12-04",
+      "location_found": "Library Entrance & Lockers",
+      "image_path": "",
+      "status": "Approved",
+      "admin_comment": "Verified and held safely at Circulation Desk.",
+      "created_at": "2026-12-05T17:35:50.506Z",
+      "updated_at": "2026-12-05T17:35:50.506Z"
+    },
+    {
+      "id": 2,
+      "reported_by": 1,
+      "item_name": "HP Type-C Laptop Charger (65W)",
+      "category": "Charger / Cable",
+      "description": "Black USB-C laptop power adapter left beside study carrel #14.",
+      "date_found": "2026-12-04",
+      "location_found": "Silent Study & Carrels Zone (2nd Floor)",
+      "image_path": "",
+      "status": "Approved",
+      "admin_comment": "Approved for public listing.",
+      "created_at": "2026-12-05T17:35:50.506Z",
+      "updated_at": "2026-12-05T17:35:50.506Z"
+    },
+    {
+      "id": 3,
+      "reported_by": 1,
+      "item_name": "Stainless Steel Water Bottle",
+      "category": "Water Bottle",
+      "description": "750ml insulated water bottle left on a reading table.",
+      "date_found": "2026-12-05",
+      "location_found": "Main Reading Hall (Ground Floor)",
+      "image_path": "",
+      "status": "Approved",
+      "admin_comment": "Approved for public listing.",
+      "created_at": "2026-12-05T17:35:50.506Z",
+      "updated_at": "2026-12-05T17:35:50.506Z"
+    }
+  ],
+  "Recovery_Requests": []
+}
