@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Report Lost Item | Campus Library Lost &amp; Found</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="nav-inner">
+      <a href="/index.html" class="brand">
+        <span class="brand-badge">LF</span>
+        <span>Sankofa Crest University Library Lost &amp; Found</span>
+      </a>
+      <nav class="nav-links" id="navLinks"></nav>
+    </div>
+  </header>
+
+  <main class="container medium">
+    <div class="card">
+      <div class="page-header" style="margin-bottom:1rem;">
+        <div>
+          <h1>Submit Lost Item Complaint</h1>
+          <p>All complaints are saved with <strong>Pending</strong> status until reviewed by a Library Administrator.</p>
+        </div>
+      </div>
+
+      <div id="alertBox" class="alert"></div>
+
+      <form id="lostForm">
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="student_name">Student Name</label>
+            <input type="text" id="student_name" required />
+          </div>
+          <div class="form-group">
+            <label for="student_id">Student ID</label>
+            <input type="text" id="student_id" required />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="item_name">Item Name</label>
+            <input type="text" id="item_name" required placeholder="e.g., Silver MacBook Charger" />
+          </div>
+          <div class="form-group">
+            <label for="category">Item Category</label>
+            <select id="category" required></select>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="date_lost">Date Lost</label>
+            <input type="date" id="date_lost" required />
+          </div>
+          <div class="form-group">
+            <label for="library_location">Specific Library Location</label>
+            <select id="library_location" required></select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="contact_info">Contact Information (Phone or Email)</label>
+          <input type="text" id="contact_info" required placeholder="e.g., +233 24 555 0419" />
+        </div>
+
+        <div class="form-group">
+          <label for="description">Description of the Lost Item</label>
+          <textarea id="description" required placeholder="Include color, brand, unique marks, stickers, or contents..."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="image_file">Optional Image Upload</label>
+          <input type="file" id="image_file" accept="image/*" />
+        </div>
+
+        <button type="submit" class="btn btn-primary">Submit Lost-Item Complaint</button>
+      </form>
+    </div>
+  </main>
+
+  <footer class="footer">
+    Sankofa Crest University Library Lost &amp; Found System &middot; Group 57 Academic Project
+  </footer>
+
+  <script src="/js/app.js"></script>
+  <script>
+    (async () => {
+      const user = await initNavbar('report-lost');
+      if (!user) {
+        window.location.href = '/login.html';
+        return;
+      }
+
+      populateSelect(document.getElementById('category'), ITEM_CATEGORIES);
+      populateSelect(document.getElementById('library_location'), LIBRARY_LOCATIONS);
+      document.getElementById('student_name').value = user.full_name || '';
+      document.getElementById('student_id').value = user.student_id || '';
+      document.getElementById('contact_info').value = user.phone || user.email || '';
+      document.getElementById('date_lost').value = new Date().toISOString().slice(0, 10);
+
+      const form = document.getElementById('lostForm');
+      const alertBox = document.getElementById('alertBox');
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        hideAlert(alertBox);
+        try {
+          const file = document.getElementById('image_file').files[0];
+          const image_data = file ? await readFileAsBase64(file) : '';
+
+          const res = await apiRequest('/api/lost', {
+            method: 'POST',
+            body: JSON.stringify({
+              student_name: document.getElementById('student_name').value,
+              student_id: document.getElementById('student_id').value,
+              item_name: document.getElementById('item_name').value,
+              category: document.getElementById('category').value,
+              date_lost: document.getElementById('date_lost').value,
+              library_location: document.getElementById('library_location').value,
+              contact_info: document.getElementById('contact_info').value,
+              description: document.getElementById('description').value,
+              image_data
+            })
+          });
+
+          showAlert(alertBox, `${res.message} Redirecting to My Reports...`, 'success');
+          setTimeout(() => { window.location.href = '/my-reports.html'; }, 800);
+        } catch (err) {
+          showAlert(alertBox, err.message, 'error');
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
