@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Administrator Login | Sankofa Crest University Library Lost &amp; Found</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="nav-inner">
+      <a href="/index.html" class="brand">
+        <span class="brand-badge">LF</span>
+        <span>Sankofa Crest University Library Lost &amp; Found</span>
+      </a>
+      <nav class="nav-links" id="navLinks"></nav>
+    </div>
+  </header>
+
+  <main class="container narrow">
+    <div class="card">
+      <div class="page-header" style="margin-bottom:1rem;">
+        <div>
+          <h1>Library Administrator Login</h1>
+          <p>Authorized Sankofa Crest University Library Staff sign-in for report approvals and item recovery.</p>
+        </div>
+      </div>
+
+      <div id="alertBox" class="alert"></div>
+
+      <form id="adminLoginForm">
+        <div class="form-group">
+          <label for="email">Administrator Email</label>
+          <input type="email" id="email" required placeholder="e.g., admin@library.edu" />
+        </div>
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" required placeholder="Enter administrator password" />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Sign In as Administrator</button>
+      </form>
+    </div>
+  </main>
+
+  <footer class="footer">
+    Sankofa Crest University Library Lost &amp; Found System &middot; 
+  </footer>
+
+  <script src="/js/app.js"></script>
+  <script>
+    (async () => {
+      const user = await initNavbar('admin-login');
+      if (user && user.role === 'ADMINISTRATOR') {
+        window.location.href = '/admin-dashboard.html';
+        return;
+      }
+
+      const form = document.getElementById('adminLoginForm');
+      const alertBox = document.getElementById('alertBox');
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        hideAlert(alertBox);
+        try {
+          await apiRequest('/api/auth/admin-login', {
+            method: 'POST',
+            body: JSON.stringify({
+              email: document.getElementById('email').value,
+              password: document.getElementById('password').value
+            })
+          });
+          window.location.href = '/admin-dashboard.html';
+        } catch (err) {
+          showAlert(alertBox, err.message, 'error');
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
