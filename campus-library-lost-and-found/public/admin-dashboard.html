@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Administrator Dashboard | Campus Library Lost &amp; Found</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="nav-inner">
+      <a href="/index.html" class="brand">
+        <span class="brand-badge">LF</span>
+        <span>Sankofa Crest University Library Lost &amp; Found</span>
+      </a>
+      <nav class="nav-links" id="navLinks"></nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <h1>Library Administrator Dashboard</h1>
+        <p>Monitor library lost-and-found statistics, log found items, and verify ownership before release.</p>
+      </div>
+      <a href="/admin-approvals.html" class="btn btn-primary">Go to Report Approval Page</a>
+    </div>
+
+    <section class="grid-4" style="margin-bottom:2rem;">
+      <div class="stat-card">
+        <div class="stat-value" id="statLost">0</div>
+        <div class="stat-label">Total Lost Complaints</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="statPendingLost">0</div>
+        <div class="stat-label">Pending Reviews</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="statApprovedFound">0</div>
+        <div class="stat-label">Approved Found Items</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="statRecovered">0</div>
+        <div class="stat-label">Recovered Items</div>
+      </div>
+    </section>
+
+    <section class="grid-2" style="align-items:start;">
+      <div class="card">
+        <h2 class="section-title">Report a Found Item in the Library</h2>
+        <div id="foundAlert" class="alert"></div>
+        <form id="foundForm">
+          <div class="form-group">
+            <label for="item_name">Item Name</label>
+            <input type="text" id="item_name" required placeholder="e.g., Samsung Galaxy Phone" />
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="category">Category</label>
+              <select id="category" required></select>
+            </div>
+            <div class="form-group">
+              <label for="date_found">Date Found</label>
+              <input type="date" id="date_found" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="location_found">Library Location Found</label>
+            <select id="location_found" required></select>
+          </div>
+          <div class="form-group">
+            <label for="description">Item Description</label>
+            <textarea id="description" required placeholder="Color, condition, brand, or where on the desk it was found..."></textarea>
+          </div>
+          <div class="form-group">
+            <label for="image_file">Optional Image</label>
+            <input type="file" id="image_file" accept="image/*" />
+          </div>
+          <button type="submit" class="btn btn-primary">Publish Found Item</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">Recovery Requests &amp; Ownership Verification</h2>
+        <div id="recoveryAlert" class="alert"></div>
+        <div id="recoveryList"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    Sankofa Crest University Library Lost &amp; Found System &middot; Group 57 Academic Project
+  </footer>
+
+  <script src="/js/app.js"></script>
+  <script>
+    (async () => {
+      const user = await initNavbar('admin-dashboard');
+      if (!user || user.role !== 'ADMINISTRATOR') {
+        window.location.href = '/admin-login.html';
+        return;
+      }
+
+      populateSelect(document.getElementById('category'), ITEM_CATEGORIES);
+      populateSelect(document.getElementById('location_found'), LIBRARY_LOCATIONS);
+      document.getElementById('date_found').value = new Date().toISOString().slice(0, 10);
+
+      async function loadStatsAndRecoveries() {
+        const [statsData, recData] = await Promise.all([
+          apiRequest('/api/admin/stats'),
+          apiRequest('/api/admin/recovery')
+        ]);
+
+        const s = statsData.stats;
+        document.getElementById('statLost').textContent = s.total_lost_reports;
+        document.getElementById('statPendingLost').textContent = s.pending_lost_reports;
+        document.getElementById('statApprovedFound').textContent = s.approved_found_items;
+        document.getElementById('statRecovered').textContent = s.recovered_items;
+
+        const list = document.getElementById('recoveryList');
+        const requests = recData.requests || [];
+        if (!requests.length) {
+          list.innerHTML = '<p class="meta-line">No recovery requests submitted yet.</p>';
+          return;
+        }
+        list.innerHTML = requests.map(r => `
+          <div style="padding:0.9rem 0;border-bottom:1px solid var(--border);">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.3rem;">
+              <strong>${escapeHtml(r.found_item_name)}</strong>
+              ${statusBadge(r.status)}
+            </div>
+            <p class="meta-line"><strong>Student:</strong> ${escapeHtml(r.student_name)} (${escapeHtml(r.student_id)}) &middot; ${escapeHtml(r.contact_info)}</p>
+            <p class="meta-line"><strong>Proof:</strong> ${escapeHtml(r.proof_description)}</p>
+            <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.55rem;">
+              <input type="text" id="rec-comment-${r.id}" placeholder="Verification / handover comment..." value="${escapeHtml(r.admin_comment || '')}" style="flex:1;min-width:180px;padding:0.4rem 0.65rem;" />
+              <button type="button" class="btn btn-secondary btn-sm" onclick="verifyRecovery(${r.id}, 'Matched')">Match</button>
+              <button type="button" class="btn btn-success btn-sm" onclick="verifyRecovery(${r.id}, 'Recovered')">Mark Recovered</button>
+              <button type="button" class="btn btn-danger btn-sm" onclick="verifyRecovery(${r.id}, 'Rejected')">Reject</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      window.verifyRecovery = async (id, status) => {
+        const alertEl = document.getElementById('recoveryAlert');
+        hideAlert(alertEl);
+        const comment = document.getElementById(`rec-comment-${id}`).value.trim();
+        try {
+          const res = await apiRequest(`/api/admin/recovery/${id}/verify`, {
+            method: 'PUT',
+            body: JSON.stringify({ status, admin_comment: comment })
+          });
+          showAlert(alertEl, res.message, 'success');
+          await loadStatsAndRecoveries();
+        } catch (err) {
+          showAlert(alertEl, err.message, 'error');
+        }
+      };
+
+      document.getElementById('foundForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const foundAlert = document.getElementById('foundAlert');
+        hideAlert(foundAlert);
+        try {
+          const file = document.getElementById('image_file').files[0];
+          const image_data = file ? await readFileAsBase64(file) : '';
+          const res = await apiRequest('/api/found', {
+            method: 'POST',
+            body: JSON.stringify({
+              item_name: document.getElementById('item_name').value,
+              category: document.getElementById('category').value,
+              date_found: document.getElementById('date_found').value,
+              location_found: document.getElementById('location_found').value,
+              description: document.getElementById('description').value,
+              image_data
+            })
+          });
+          showAlert(foundAlert, res.message, 'success');
+          e.target.reset();
+          document.getElementById('date_found').value = new Date().toISOString().slice(0, 10);
+          await loadStatsAndRecoveries();
+        } catch (err) {
+          showAlert(foundAlert, err.message, 'error');
+        }
+      });
+
+      await loadStatsAndRecoveries();
+    })();
+  </script>
+</body>
+</html>

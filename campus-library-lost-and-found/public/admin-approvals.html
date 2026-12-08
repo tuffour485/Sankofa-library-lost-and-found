@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Report Approvals | Campus Library Lost &amp; Found</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="nav-inner">
+      <a href="/index.html" class="brand">
+        <span class="brand-badge">LF</span>
+        <span>Sankofa Crest University Library Lost &amp; Found</span>
+      </a>
+      <nav class="nav-links" id="navLinks"></nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <h1>Report Approval &amp; Status Management</h1>
+        <p>Examine submitted descriptions and images, approve or reject reports with comments, and update item statuses.</p>
+      </div>
+      <a href="/admin-dashboard.html" class="btn btn-secondary btn-sm">&larr; Back to Admin Dashboard</a>
+    </div>
+
+    <div id="approvalAlert" class="alert"></div>
+
+    <div class="card" style="margin-bottom:1.5rem;">
+      <h2 class="section-title">Student Lost-Item Complaints</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Student</th>
+              <th>Item &amp; Description</th>
+              <th>Image</th>
+              <th>Status</th>
+              <th>Decision &amp; Admin Comment</th>
+            </tr>
+          </thead>
+          <tbody id="lostApprovalsBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="section-title">Found-Item Reports</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Item &amp; Description</th>
+              <th>Location &amp; Date</th>
+              <th>Image</th>
+              <th>Status</th>
+              <th>Update Status &amp; Comment</th>
+            </tr>
+          </thead>
+          <tbody id="foundApprovalsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    Sankofa Crest University Library Lost &amp; Found System &middot; 
+  </footer>
+
+  <script src="/js/app.js"></script>
+  <script>
+    (async () => {
+      const user = await initNavbar('admin-approvals');
+      if (!user || user.role !== 'ADMINISTRATOR') {
+        window.location.href = '/admin-login.html';
+        return;
+      }
+
+      const alertEl = document.getElementById('approvalAlert');
+
+      async function loadAllReports() {
+        const data = await apiRequest('/api/admin/reports');
+        const lostBody = document.getElementById('lostApprovalsBody');
+        const foundBody = document.getElementById('foundApprovalsBody');
+
+        lostBody.innerHTML = (data.lost_items || []).map(item => `
+          <tr>
+            <td>
+              <strong>${escapeHtml(item.student_name)}</strong><br />
+              <span class="meta-line">ID: ${escapeHtml(item.student_id)}</span><br />
+              <span class="meta-line">${escapeHtml(item.contact_info)}</span>
+            </td>
+            <td>
+              <strong>${escapeHtml(item.item_name)}</strong> (${escapeHtml(item.category)})<br />
+              <span class="meta-line">${escapeHtml(item.library_location)} &middot; Lost ${escapeHtml(item.date_lost)}</span><br />
+              <span>${escapeHtml(item.description)}</span>
+            </td>
+            <td>
+              ${item.image_path
+                ? `<img src="${escapeHtml(item.image_path)}" alt="Lost item" style="width:72px;height:72px;object-fit:cover;border-radius:8px;" />`
+                : '<span class="meta-line">No image</span>'}
+            </td>
+            <td>${statusBadge(item.status)}</td>
+            <td style="min-width:250px;">
+              <input type="text" id="lost-comment-${item.id}" placeholder="Comment (required if rejecting)" value="${escapeHtml(item.admin_comment || '')}" style="margin-bottom:0.5rem;" />
+              <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+                <button type="button" class="btn btn-success btn-sm" onclick="updateLost(${item.id}, 'Approved')">Approve</button>
+                <button type="button" class="btn btn-danger btn-sm" onclick="updateLost(${item.id}, 'Rejected')">Reject</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="updateLost(${item.id}, 'Matched')">Matched</button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="updateLost(${item.id}, 'Recovered')">Recovered</button>
+              </div>
+            </td>
+          </tr>
+        `).join('') || '<tr><td colspan="5" class="meta-line">No lost-item complaints yet.</td></tr>';
+
+        foundBody.innerHTML = (data.found_items || []).map(item => `
+          <tr>
+            <td>
+              <strong>${escapeHtml(item.item_name)}</strong> (${escapeHtml(item.category)})<br />
+              <span>${escapeHtml(item.description)}</span>
+            </td>
+            <td>
+              ${escapeHtml(item.location_found)}<br />
+              <span class="meta-line">${escapeHtml(item.date_found)}</span>
+            </td>
+            <td>
+              ${item.image_path
+                ? `<img src="${escapeHtml(item.image_path)}" alt="Found item" style="width:72px;height:72px;object-fit:cover;border-radius:8px;" />`
+                : '<span class="meta-line">No image</span>'}
+            </td>
+            <td>${statusBadge(item.status)}</td>
+            <td style="min-width:250px;">
+              <input type="text" id="found-comment-${item.id}" placeholder="Admin note..." value="${escapeHtml(item.admin_comment || '')}" style="margin-bottom:0.5rem;" />
+              <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+                <button type="button" class="btn btn-success btn-sm" onclick="updateFound(${item.id}, 'Approved')">Approve</button>
+                <button type="button" class="btn btn-danger btn-sm" onclick="updateFound(${item.id}, 'Rejected')">Reject</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="updateFound(${item.id}, 'Matched')">Matched</button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="updateFound(${item.id}, 'Recovered')">Recovered</button>
+              </div>
+            </td>
+          </tr>
+        `).join('') || '<tr><td colspan="5" class="meta-line">No found-item reports yet.</td></tr>';
+      }
+
+      window.updateLost = async (id, status) => {
+        hideAlert(alertEl);
+        const comment = document.getElementById(`lost-comment-${id}`).value.trim();
+        try {
+          const res = await apiRequest(`/api/admin/lost/${id}/status`, {
+            method: 'PUT',
+            body: JSON.stringify({ status, admin_comment: comment })
+          });
+          showAlert(alertEl, res.message, 'success');
+          await loadAllReports();
+        } catch (err) {
+          showAlert(alertEl, err.message, 'error');
+        }
+      };
+
+      window.updateFound = async (id, status) => {
+        hideAlert(alertEl);
+        const comment = document.getElementById(`found-comment-${id}`).value.trim();
+        try {
+          const res = await apiRequest(`/api/admin/found/${id}/status`, {
+            method: 'PUT',
+            body: JSON.stringify({ status, admin_comment: comment })
+          });
+          showAlert(alertEl, res.message, 'success');
+          await loadAllReports();
+        } catch (err) {
+          showAlert(alertEl, err.message, 'error');
+        }
+      };
+
+      await loadAllReports();
+    })();
+  </script>
+</body>
+</html>
