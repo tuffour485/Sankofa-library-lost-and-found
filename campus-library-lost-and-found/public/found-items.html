@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>View Found Items | Campus Library Lost &amp; Found</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="nav-inner">
+      <a href="/index.html" class="brand">
+        <span class="brand-badge">LF</span>
+        <span>Sankofa Crest University Library Lost &amp; Found</span>
+      </a>
+      <nav class="nav-links" id="navLinks"></nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <h1>Approved Found Items in the Library</h1>
+        <p>Only items approved by Library Administrators appear here. Select any item to view details and submit a recovery request.</p>
+      </div>
+      <a href="/report-lost.html" class="btn btn-primary btn-sm">Report Lost Item</a>
+    </div>
+
+    <div class="card" style="margin-bottom:1.5rem;">
+      <form id="filterForm" class="filter-bar" style="margin-bottom:0;">
+        <input type="text" id="searchQuery" placeholder="Search by item name, description, or keyword..." />
+        <select id="filterCategory"></select>
+        <select id="filterLocation"></select>
+        <button type="submit" class="btn btn-primary">Search</button>
+      </form>
+    </div>
+
+    <div id="itemsGrid" class="grid-3"></div>
+  </main>
+
+  <footer class="footer">
+    Sankofa Crest University Library Lost &amp; Found System &middot; Group 57 Academic Project
+  </footer>
+
+  <script src="/js/app.js"></script>
+  <script>
+    (async () => {
+      await initNavbar('found');
+      populateSelect(document.getElementById('filterCategory'), ITEM_CATEGORIES, true);
+      populateSelect(document.getElementById('filterLocation'), LIBRARY_LOCATIONS, true);
+
+      const grid = document.getElementById('itemsGrid');
+
+      async function loadItems() {
+        const q = encodeURIComponent(document.getElementById('searchQuery').value.trim());
+        const category = encodeURIComponent(document.getElementById('filterCategory').value);
+        const location = encodeURIComponent(document.getElementById('filterLocation').value);
+
+        try {
+          const data = await apiRequest(`/api/found?q=${q}&category=${category}&location=${location}`);
+          const items = data.items || [];
+          if (!items.length) {
+            grid.innerHTML = '<div class="card"><p class="meta-line">No approved found items match your search.</p></div>';
+            return;
+          }
+          grid.innerHTML = items.map(item => `
+            <div class="card">
+              ${item.image_path
+                ? `<img src="${escapeHtml(item.image_path)}" alt="${escapeHtml(item.item_name)}" class="item-thumb" />`
+                : `<div class="item-placeholder">${escapeHtml(item.category)}</div>`}
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.4rem;">
+                <strong style="color:var(--navy);">${escapeHtml(item.item_name)}</strong>
+                ${statusBadge(item.status)}
+              </div>
+              <p class="meta-line"><strong>Category:</strong> ${escapeHtml(item.category)}</p>
+              <p class="meta-line"><strong>Library Location:</strong> ${escapeHtml(item.location_found)}</p>
+              <p class="meta-line"><strong>Date Found:</strong> ${escapeHtml(item.date_found)}</p>
+              <p class="meta-line" style="margin-bottom:1rem;">${escapeHtml(item.description)}</p>
+              <a href="/item-details.html?id=${item.id}" class="btn btn-primary btn-sm">View Details &amp; Claim</a>
+            </div>
+          `).join('');
+        } catch (err) {
+          grid.innerHTML = `<div class="card"><p class="meta-line">${escapeHtml(err.message)}</p></div>`;
+        }
+      }
+
+      document.getElementById('filterForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        loadItems();
+      });
+
+      await loadItems();
+    })();
+  </script>
+</body>
+</html>

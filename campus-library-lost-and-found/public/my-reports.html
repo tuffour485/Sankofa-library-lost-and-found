@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Reports | Campus Library Lost &amp; Found</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="nav-inner">
+      <a href="/index.html" class="brand">
+        <span class="brand-badge">LF</span>
+        <span>Sankofa Crest University Library Lost &amp; Found</span>
+      </a>
+      <nav class="nav-links" id="navLinks"></nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <h1>My Reports &amp; Recovery Requests</h1>
+        <p>Track the status of your lost-item complaints and read Library Administrator decisions.</p>
+      </div>
+      <a href="/report-lost.html" class="btn btn-primary btn-sm">+ Report Lost Item</a>
+    </div>
+
+    <div class="card" style="margin-bottom:1.5rem;">
+      <h2 class="section-title">My Lost-Item Complaints</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Category</th>
+              <th>Library Location</th>
+              <th>Date Lost</th>
+              <th>Status</th>
+              <th>Admin Decision / Comment</th>
+            </tr>
+          </thead>
+          <tbody id="lostTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="section-title">My Recovery Requests</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Found Item</th>
+              <th>Location Found</th>
+              <th>Proof Submitted</th>
+              <th>Status</th>
+              <th>Admin Verification Comment</th>
+            </tr>
+          </thead>
+          <tbody id="recoveryTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    Sankofa Crest University Library Lost &amp; Found System &middot; Group 57 Academic Project
+  </footer>
+
+  <script src="/js/app.js"></script>
+  <script>
+    (async () => {
+      const user = await initNavbar('my-reports');
+      if (!user) {
+        window.location.href = '/login.html';
+        return;
+      }
+
+      const [lostData, recData] = await Promise.all([
+        apiRequest('/api/lost/my'),
+        apiRequest('/api/recovery/my')
+      ]);
+
+      const lostBody = document.getElementById('lostTableBody');
+      const lostItems = lostData.items || [];
+      lostBody.innerHTML = lostItems.length
+        ? lostItems.map(item => `
+          <tr>
+            <td>
+              <strong>${escapeHtml(item.item_name)}</strong><br />
+              <span class="meta-line">${escapeHtml(item.description)}</span>
+            </td>
+            <td>${escapeHtml(item.category)}</td>
+            <td>${escapeHtml(item.library_location)}</td>
+            <td>${escapeHtml(item.date_lost)}</td>
+            <td>${statusBadge(item.status)}</td>
+            <td>${item.admin_comment ? escapeHtml(item.admin_comment) : '<span class="meta-line">Awaiting review</span>'}</td>
+          </tr>
+        `).join('')
+        : '<tr><td colspan="6" class="meta-line">No lost-item complaints found.</td></tr>';
+
+      const recBody = document.getElementById('recoveryTableBody');
+      const requests = recData.requests || [];
+      recBody.innerHTML = requests.length
+        ? requests.map(r => `
+          <tr>
+            <td><strong>${escapeHtml(r.found_item_name)}</strong></td>
+            <td>${escapeHtml(r.found_item_location)}</td>
+            <td>${escapeHtml(r.proof_description)}</td>
+            <td>${statusBadge(r.status)}</td>
+            <td>${r.admin_comment ? escapeHtml(r.admin_comment) : '<span class="meta-line">Pending verification</span>'}</td>
+          </tr>
+        `).join('')
+        : '<tr><td colspan="5" class="meta-line">No recovery requests submitted yet.</td></tr>';
+    })();
+  </script>
+</body>
+</html>
